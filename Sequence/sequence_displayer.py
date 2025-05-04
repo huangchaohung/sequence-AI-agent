@@ -230,6 +230,11 @@ class TextDisplayer(Displayer):
     def StartRound(self,game_state):
         pass    
 
+    def _DisplayState(self, game_state):
+        print("--------------------------------------------------------------------")
+        print(game_state)
+
+
     def ExcuteAction(self,i,move, game_state):
         plr_state = game_state.agents[i]
         print("\nAgent {} has chosen the following move:".format(i))
