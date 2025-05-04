@@ -1,4 +1,4 @@
-image_name=2024s1a3
+image_name=2025s1_sequence_tournament
 image_tag=v0
 force_build=0
 container_name=test_env
