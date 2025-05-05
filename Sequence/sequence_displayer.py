@@ -234,7 +234,6 @@ class TextDisplayer(Displayer):
         print("--------------------------------------------------------------------")
         print(game_state)
 
-
     def ExcuteAction(self,i,move, game_state):
         plr_state = game_state.agents[i]
         print("\nAgent {} has chosen the following move:".format(i))
@@ -245,6 +244,9 @@ class TextDisplayer(Displayer):
         print(AgentToString(i, plr_state))
         print ("--------------------------------------------------------------------")
         
+    def IllegalWarning(self,runner,id): 
+        print ( "Agent requested illegal move. Assigning penalty {} out of {}. Choosing at random...".format(id,runner.warnings[id],runner.warning_limit))
+    
     def TimeOutWarning(self,runner,id):
         print ( "Agent {} Time Out, {} out of {}.".format(id,runner.warnings[id],runner.warning_limit))
     
