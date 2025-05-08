@@ -38,7 +38,7 @@ class myAgent():
         score = state.agents[self.id].score
         state = self.game_rule.generateSuccessor(state, action, self.id)
         
-        goal_reached = False #TODO: Students, how should agent check whether it reached goal or not
+        goal_reached = state.agents[self.id].score > score #TODO: Students, how should agent check whether it reached goal or not
         
         return goal_reached
 
