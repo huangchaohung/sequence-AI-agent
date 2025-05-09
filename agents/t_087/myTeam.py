@@ -13,8 +13,32 @@ class myAgent():
         self.game_rule = GameRule(NUM_PLAYERS)
     
     def SelectAction(self, actions, rootstate):
-        MAX_DEPTH = 1  # You can tune this value
+        MAX_DEPTH = 1  
         start_time = time.time()
+
+        # Check for opponent's 4-length sequences and remove 
+        opp_colour = rootstate.agents[self.id].opp_colour
+        chips = rootstate.board.chips
+        remove_actions = [a for a in actions if a['type'] == 'remove']
+
+        if remove_actions:
+            directions = [
+                (1, 0),  # vertical
+                (0, 1),  # horizontal
+                (1, 1),  # diagonal 
+                (1, -1), # diagonal 
+            ]
+
+            for r in range(10):
+                for c in range(10):
+                    for dr, dc in directions:
+                        coords = [(r + i*dr, c + i*dc) for i in range(4)]
+                        if all(0 <= x < 10 and 0 <= y < 10 and chips[x][y] == opp_colour for x, y in coords):
+                            for a in remove_actions:
+                                if a['coords'] in coords:
+                                    print("Blocking opponent's 4-in-a-row:", coords)
+                                    return a
+                            
         stack = [(deepcopy(rootstate), [], 0, 0)]  # (state, path, reward, depth)
         best_path = []
         max_reward = -float('inf')
@@ -32,9 +56,27 @@ class myAgent():
                 next_state = self.generateSuccessor(next_state, a, self.id)
                 plr_score = next_state.agents[self.id].score
                 current_reward = plr_score - rootstate.agents[self.id].score
+    
+                draft_card = a['draft_card']
+                draft_bonus = 0
+                TWO_EYED_JACKS = ['jd', 'jc']
+                if draft_card in TWO_EYED_JACKS:
+                    draft_bonus += 100
+                draft_bonus += self.card_positioning(state, self.id, COORDS.get(draft_card, [(0,0),(0,0)])[0])
+                
+                seq,seq_type,seq_found = self.checkSeq(state.board.chips, state.agents[self.id], COORDS.get(draft_card, [(0,0),(0,0)])[0])
+                if seq:
+                    draft_bonus += 3 * seq_found['2'] + 10 * seq_found['3'] + 30 * seq_found['4'] + 50 * (seq_found['vr']+ seq_found['hz']+seq_found['d1']+seq_found['d2']+seq_found['hb'])
 
+                draft_bonus += self.card_positioning(state, self.id, COORDS.get(draft_card, [(0,0),(0,0)])[1])
+                
+                seq,seq_type,seq_found = self.checkSeq(state.board.chips, state.agents[self.id], COORDS.get(draft_card, [(0,0),(0,0)])[1])
+                if seq:
+                    draft_bonus += 3 * seq_found['2'] + 10 * seq_found['3'] + 30 * seq_found['4'] + 50 * (seq_found['vr']+ seq_found['hz']+seq_found['d1']+seq_found['d2']+seq_found['hb'])
+
+
+                new_total_reward = reward_so_far + current_reward + 0.8 * draft_bonus
                 new_path = path + [a]
-                new_total_reward = reward_so_far + current_reward
 
                 # Update best path if this path has higher total reward
                 if new_total_reward > max_reward:
@@ -111,6 +153,7 @@ class myAgent():
     
 
     def card_positioning(self, state, agent_id, last_coordinates):
+        print(last_coordinates)
         score = 0
         lr,lc = last_coordinates
         center_positions = [(4, 4), (4, 5), (5, 4), (5, 5)]  # Coordinates for the 4 center positions
@@ -120,7 +163,7 @@ class myAgent():
         # Check if the agent controls all center positions, if yes, they win
         center_control = sum(1 for r, c in center_positions if state.board.chips[r][c] == plr_state.colour)
         if center_control == 4:  # Agent has all 4 center positions
-            return 1000  # Large reward for immediate win
+            return 1000
         
         # Reward for placing in the corner
         corner_positions = [(0, 1), (1, 0), (1, 1), (0, 8), (1, 9), (1, 8),
@@ -133,6 +176,34 @@ class myAgent():
         for r, c in corner_positions: 
             if lr == r and lc == c:
                 score += 10
+
+        patterns = [
+            [(-4,0),(-3,0),(-2,0),(-1,0),(0,0),(1,0),(2,0),(3,0),(4,0)],  # vertical
+            [(0,-4),(0,-3),(0,-2),(0,-1),(0,0),(0,1),(0,2),(0,3),(0,4)],  # horizontal
+            [(-4,-4),(-3,-3),(-2,-2),(-1,-1),(0,0),(1,1),(2,2),(3,3),(4,4)],  # diagonal
+            [(-4,4),(-3,3),(-2,2),(-1,1),(0,0),(1,-1),(2,-2),(3,-3),(4,-4)]   # diagonal
+        ]
+        
+        
+        opp_colour = state.agents[agent_id].opp_colour
+        
+        
+        for pattern in patterns:
+            line = [(lr + dr, lc + dc) for dr, dc in pattern]
+            line = [p for p in line if 0 <= p[0] < 10 and 0 <= p[1] < 10]
+            opp_line = [state.board.chips[r][c] for r, c in line]
+            
+            # Count sequences for opponent
+            seq_len = 0
+            for ch in opp_line:
+                if ch == opp_colour:
+                    seq_len += 1
+                else:
+                    if seq_len >= 2:
+                        score += seq_len * 7
+                    seq_len = 0
+            if seq_len >= 2:
+                score += seq_len * 7
 
         return score
 
