@@ -3,7 +3,7 @@ from Sequence.sequence_model import SequenceGameRule as GameRule
 from Sequence.sequence_model import COORDS
 from Sequence.sequence_utils import *
 from copy import deepcopy
- 
+
 THINKTIME   = 0.8
 NUM_PLAYERS = 2
 
