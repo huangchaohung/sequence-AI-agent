@@ -1,86 +1,183 @@
-"""
 from template import Agent
-import random
+import random, time
+from Sequence.sequence_utils import EMPTY
+from Sequence.sequence_model import COORDS
 
-# 连着9个算2个sequences, 中心4个全占了也算2个sequence
+# 连着9个算2个sequences, 中心4个全占了也算2个sequence，有交叉的两个5也算???
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
+# python general_game_runner.py -g Sequence --half-scale -a agents.t_087.test,agents.t_087.myTeam -p
 
+
+"""
+action[]有四种: action['play_card'], action['draft_card'], action['type'], action['coords']
+action['play_card'], card应该是选择 agent手里的 一张卡. 是字符串
+action['draft_card'], draft应该是选择 桌面上draft区的 一张卡. 是字符串
+action['type']有三种：'trade', 'place', 'remove'
+action['coords']是个坐标(r,c) ？？？这个是从-4到4，还是从0到9？？？
+如：
+某一个action =
+{
+    'type': 'place',
+    'play_card': '8h',       # 当前打出的卡牌(例如 8 of hearts)
+    'draft_card': 'jc',      # 从 draft 区域选择的一张卡
+    'coords': (4, 5)         # 要放置(或移除)棋子的坐标,(row, col)
+}
+"""
 class myAgent(Agent):
     def __init__(self,_id):
         super().__init__(_id)
     
+    # game_state就是sequence_model.py里的SequenceState
+    # actions就是当下game_state下所有合法的action的集合
     def SelectAction(self,actions,game_state):
-        return random.choice(actions)
-    
-"""
-
-# INFORMATION ------------------------------------------------------------------------------------------------------- #
-
-
-# Author:  Steven Spratley
-# Date:    04/01/2021
-# Purpose: Implements an example breadth-first search agent for the COMP90054 competitive game environment.
-
-
-# IMPORTS AND CONSTANTS ----------------------------------------------------------------------------------------------#
-
-
-import time, random
-from Sequence.sequence_model import SequenceGameRule as GameRule
-from copy import deepcopy
-from collections import deque
-
-THINKTIME   = 0.9
-NUM_PLAYERS = 2
-
-
-# FUNCTIONS ----------------------------------------------------------------------------------------------------------#
-
-
-# Defines this agent.
-class myAgent():
-    def __init__(self, _id):
-        self.id = _id # Agent needs to remember its own id.
-        self.game_rule = GameRule(NUM_PLAYERS) # Agent stores an instance of GameRule, from which to obtain functions.
-        # More advanced agents might find it useful to not be bound by the functions in GameRule, instead executing
-        # their own custom functions under GetActions and DoAction.
-
-    # Generates actions from this state.
-    def GetActions(self, state):
-        return self.game_rule.getLegalActions(state, self.id)
-    
-    # Carry out a given action on this state and return True if goal is reached received.
-    def DoAction(self, state, action):
-        score_before = state.agents[self.id].score
-        state = self.game_rule.generateSuccessor(state, action, self.id)
-        score_after = state.agents[self.id].score
-
-        # goal_reached = False #TODO: Students, how should agent check whether it reached goal or not
-        
-        return score_after > score_before  # 连线成功则视为达成目标
-
-    # Take a list of actions and an initial state, and perform breadth-first search within a time limit.
-    # Return the first action that leads to goal, if any was found.
-    def SelectAction(self, actions, rootstate):
+        best_score = float('-inf')
+        best_action = None
         start_time = time.time()
-        queue      = deque([ (deepcopy(rootstate),[]) ]) # Initialise queue. First node = root state and an empty path.
-        
-        # Conduct BFS starting from rootstate.
-        while len(queue) and time.time()-start_time < THINKTIME:
-            state, path = queue.popleft() # Pop the next node (state, path) in the queue.
-            new_actions = self.GetActions(state) # Obtain new actions available to the agent in this state.
+
+        for action in actions:
+            if time.time() - start_time > 0.80:  # 思考时间太长, 就中止, 随机返回一个action
+                print("In selectAction. Thinking too much time")
+                break
+            score = self.my_heuristic(action, game_state)
+            if score > best_score:
+                best_score = score
+                best_action = action
+
+        return best_action if best_action else random.choice(actions)
+
+
+    # 启发式打分函数
+    def my_heuristic(self, action, game_state):
+        score = 0
+        board = game_state.board.chips
+        agent_state = game_state.agents[self.id]
+        my_colour = agent_state.colour
+        my_seq_colour = agent_state.seq_colour
+        opp_colour = agent_state.opp_colour
+        opp_seq_colour = agent_state.opp_seq_colour
+        r, c = action['coords'] if action['coords'] else (-1, -1)
+
+        # action一共只有三种type
+        if action['type'] == 'trade':
+            # 第 1 条：死牌换掉
+            if action['play_card']:
+                score += 200
+                # 最后，挑选draft中的不同的牌，得到不同的score
+                score += self.switch_draft_score(action, game_state)
+                return score  # 换死牌是好事. 等下要改return返回的东西
             
-            for a in new_actions: # Then, for each of these actions...
-                next_state = deepcopy(state)              # Copy the state.
-                next_path  = path + [a]                   # Add this action to the path.
-                goal     = self.DoAction(next_state, a) # Carry out this action on the state, and check for goal
-                if goal:
-                    print(f'Move {self.turn_count}, path found:', next_path)
-                    return next_path[0] # If the current action reached the goal, return the initial action that led there.
-                else:
-                    queue.append((next_state, next_path)) # Else, simply add this state and its path to the queue.
+        elif action['type'] == 'place':
+            # 第 2 条：抢占中心处
+            center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
+            if action['type'] == 'place' and (r, c) in center_coords:
+                chips = [board[y][x] for y, x in center_coords]
+                if all(board[y][x] == EMPTY for y, x in center_coords):
+                    score += 50  # 四中心全空，抢占
+                elif sum(board[y][x] == opp_colour for y, x in center_coords) >= 2:
+                    score += 60  # 对面快控住中心了，强烈抢占
+            
+            # 第 3 条：对连着的sequence的加分
+            score += self.score_connected_chips(board, r, c, my_colour)
+            
+            # 第 8 条：手中没有 remove 卡，对面快连5，就用 place 封堵
+            if not any(card in ['jh', 'js'] for card in agent_state.hand):
+                if self.detect_opponent_four_line(board, r, c, opp_colour):
+                    score += 40  # 虽然不是 remove，但防堵可给较高分
+
+            # 最后，挑选draft中的不同的牌，得到不同的score
+            score += self.switch_draft_score(action, game_state)
+            return score
+
+        elif action['type'] == 'remove':
+            # 第 7 条：拆对方4连
+            if self.detect_opponent_four_line(board, r, c, opp_colour):
+                score += 40  # remove掉对方快成功的sequence
+            # 尽量remove掉对方在中心处的棋子
+            center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
+            if (r, c) in center_coords:
+                center_opps = [board[y][x] == opp_colour for y, x in center_coords].count(True)
+                center_mine = [board[y][x] == my_colour for y, x in center_coords].count(True)
+                if center_opps >= 2 and center_mine == 0:
+                    score += 45
+
+            # 最后，挑选draft中的不同的牌，得到不同的score
+            score += self.switch_draft_score(action, game_state)
+            return score
         
-        return random.choice(actions) # If no goal was found in the time limit, return a random action.
+
+    # 选择一张draft区的牌. 每个action都要用到,所以单独抽象出来
+    def switch_draft_score(self, action, game_state):
+        score = 0
+        board = game_state.board.chips
+        agent_state = game_state.agents[self.id]
+        my_colour = agent_state.colour
+        my_seq_colour = agent_state.seq_colour
+        opp_colour = agent_state.opp_colour
+        opp_seq_colour = agent_state.opp_seq_colour
         
-    
-# END FILE -----------------------------------------------------------------------------------------------------------#
+        # 第 5 条：如果要draft的卡是j, 那就加分
+        if action['draft_card'] in ['jd', 'jc', 'jh', 'js']:
+            score += 30
+        
+        # 第 6 条：选 draft 卡能增加己方连线潜力
+        if action['draft_card']:
+            for rr, cc in COORDS[action['draft_card']]:
+                if board[rr][cc] == EMPTY:
+                    score += self.score_connected_chips(board, rr, cc, my_colour) // 2
+        
+        # 第 9 条：弃牌区 draft_card 是对手连线中的关键牌
+        if action['draft_card'] and action['draft_card'][0] != 'j':
+            for rr, cc in COORDS[action['draft_card']]:
+                if board[rr][cc] == EMPTY:
+                    if self.score_connected_chips(board, rr, cc, opp_colour) >= 40:
+                        score += 20  # draft_card 对手潜在威胁
+        
+        return score
+
+    # 在某位置place棋子后可能形成的最大连线评分 
+    def score_connected_chips(self, board, r, c, colour):
+        score = 0
+        directions = [(1,0),(0,1),(1,1),(1,-1)] # 水平，垂直，右斜，左斜
+        corner_positions = {(0, 0), (0, 9), (9, 0), (9, 9)}
+        for dr, dc in directions:
+            count = 1  # 现在要下的这一颗
+            for posi_or_nega in [1, -1]:
+                for i in range(1, 5):
+                    nr, nc = r + posi_or_nega * i * dr, c + posi_or_nega * i * dc
+                    if 0 <= nr < 10 and 0 <= nc < 10:
+                        if board[nr][nc] == colour or (nr, nc) in corner_positions:
+                            count += 1
+                        else:
+                            break
+                    else:
+                        break
+            if count == 5:
+                score += 100
+            elif count == 4:
+                score += 40
+            elif count == 3:
+                score += 20
+            elif count == 2:
+                score += 10
+        return score
+
+    # 判断某点是否处在敌方四连附近，用于封堵
+    def detect_opponent_four_line(self, board, r, c, opp_colour):
+        directions = [(1,0),(0,1),(1,1),(1,-1)] # 水平，垂直，右斜，左斜
+        corner_positions = {(0, 0), (0, 9), (9, 0), (9, 9)}
+        for dr, dc in directions:
+            count = 1
+            for posi_or_nega in [1, -1]:
+                for i in range(1, 4):
+                    nr, nc = r + posi_or_nega * i * dr, c + posi_or_nega * i * dc
+                    if 0 <= nr < 10 and 0 <= nc < 10:
+                        if board[nr][nc] == opp_colour or (nr, nc) in corner_positions:
+                            count += 1
+                        else:
+                            break
+                    else:
+                        break
+            if count == 4:
+                return True
+        return False
+

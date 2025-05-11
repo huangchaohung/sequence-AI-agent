@@ -35,12 +35,13 @@ class myAgent():
     
     # Carry out a given action on this state and return True if goal is reached received.
     def DoAction(self, state, action):
-        score = state.agents[self.id].score
+        score_before = state.agents[self.id].score
         state = self.game_rule.generateSuccessor(state, action, self.id)
+        score_after = state.agents[self.id].score
+
+        # goal_reached = False #TODO: Students, how should agent check whether it reached goal or not
         
-        goal_reached = False #TODO: Students, how should agent check whether it reached goal or not
-        
-        return goal_reached
+        return score_after > score_before  # 连线成功则视为达成目标
 
     # Take a list of actions and an initial state, and perform breadth-first search within a time limit.
     # Return the first action that leads to goal, if any was found.
