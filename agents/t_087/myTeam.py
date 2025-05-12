@@ -8,6 +8,7 @@ import math
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
 # python general_game_runner.py -g Sequence --half-scale -a agents.t_087.test,agents.t_087.myTeam -p
 # git push origin --delete tag 1525395
+# git push origin 1525395
 
 """
 action[]有四种: action['play_card'], action['draft_card'], action['type'], action['coords']
@@ -30,7 +31,7 @@ class myAgent(Agent):
     
     # game_state就是sequence_model.py里的SequenceState
     # actions就是当下game_state下所有合法的action的集合
-    def SelectAction(self,actions,game_state):
+    def SelectAction2(self,actions,game_state):
         best_score = float('-inf')
         best_action = None
         start_time = time.time()
@@ -46,7 +47,7 @@ class myAgent(Agent):
 
         return best_action if best_action else random.choice(actions)
     
-    def SelectAction2(self,actions,game_state):
+    def SelectAction(self,actions,game_state):
         start_time = time.time()
         # 对每个动作打分
         actions_scores = []
@@ -55,7 +56,7 @@ class myAgent(Agent):
             if time.time() - start_time > 0.80: 
                 print("In selectAction. Thinking too much time")
                 break
-            score = self.my_heuristic(game_state, action)  # 你自己的评分函数
+            score = self.my_heuristic(action, game_state)  # 你自己的评分函数
             actions_scores.append(score)
         
         # 按概率随机选择动作(带探索)
