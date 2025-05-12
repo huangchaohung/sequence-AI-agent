@@ -2,7 +2,12 @@ from template import Agent
 import random, time
 from Sequence.sequence_utils import EMPTY
 from Sequence.sequence_model import COORDS
+from agents.t_087.sequence_model import SequenceGameRule as GameRule
+from copy import deepcopy
 import math
+
+THINKTIME   = 0.8
+NUM_PLAYERS = 2
 
 # 连着9个算2个sequences, 中心4个全占了也算2个sequence，有交叉的两个5也算???
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
@@ -16,7 +21,8 @@ action[]有四种: action['play_card'], action['draft_card'], action['type'], ac
 action['play_card'], card应该是选择 agent手里的 一张卡. 是字符串
 action['draft_card'], draft应该是选择 桌面上draft区的 一张卡. 是字符串
 action['type']有三种：'trade', 'place', 'remove'
-action['coords']是个坐标(r,c) ？？？这个是从-4到4，还是从0到9？？？
+好像还有除了place,remove,trade的动作??? 是不是deadcard不换,直接过?
+action['coords']是个坐标(r,c) ？？？这个是从-4到4,还是从0到9 ? ? ?
 如：
 某一个action =
 {
@@ -29,6 +35,31 @@ action['coords']是个坐标(r,c) ？？？这个是从-4到4，还是从0到9�
 class myAgent(Agent):
     def __init__(self,_id):
         super().__init__(_id)
+        self.game_rule = GameRule(NUM_PLAYERS)
+
+    # Generates actions from this state.
+    def GetActions(self, state):
+        return self.game_rule.getLegalActions(state, self.id)
+    
+    # 我的DoAction()只要执行generateSuccessor()就行了, 不需要返回什么别的值
+    # 另外，这里传进来的state被更新了！！！
+    """
+    直接调用generateSuccessor()函数推测未来 会报错: 'Deck' object has no attribute 'cards'
+    这是因为原始的 generateSuccessor() 要执行抽牌逻辑这一步需要访问 当前剩余的牌堆(deck)。
+    在调用时，你传入的 state 里 没有牌堆这个信息（通常因为它是隐藏的）；
+    所以 抽牌函数没法执行，就直接报错了；
+    它不是“随机给你一张牌”这么简单，而是需要从剩余的牌堆中抽一张合法的牌；
+    如果 deck 是 None 或没传进去，就报错了。
+
+    合理怀疑: 
+    SelectAction里传进来的game_state只是agent对应的game_state, 因为不能把所有信息都提供给玩家.
+    而不是sequence_model.py里的SequenceState, 这个应该是整个游戏的state.
+
+    修改: 
+
+    """
+    def DoAction(self, state, action):
+        self.game_rule.generateSuccessor(state, action, self.id)
     
     # game_state就是sequence_model.py里的SequenceState
     # actions就是当下game_state下所有合法的action的集合
@@ -36,34 +67,68 @@ class myAgent(Agent):
         best_score = float('-inf')
         best_action = None
         start_time = time.time()
-
         for action in actions:
-            if time.time() - start_time > 0.80:  # 思考时间太长, 就中止, 随机返回一个action
-                print("In selectAction. Thinking too much time")
+            if time.time() - start_time > THINKTIME:  # 思考时间太长, 就中止, 随机返回一个action
+                print("In selectAction2. Thinking too much time")
                 break
             score = self.my_heuristic(action, game_state)
             if score > best_score:
                 best_score = score
                 best_action = action
-
         return best_action if best_action else random.choice(actions)
     
-    def SelectAction(self,actions,game_state):
+    def SelectAction3(self,actions,game_state):
         start_time = time.time()
         # 对每个动作打分
         actions_scores = []
-        
         for action in actions:
-            if time.time() - start_time > 0.80: 
-                print("In selectAction. Thinking too much time")
+            if time.time() - start_time > THINKTIME: 
+                print("In selectAction3. Thinking too much time")
                 break
             score = self.my_heuristic(action, game_state)  # 你自己的评分函数
             actions_scores.append(score)
-        
         # 按概率随机选择动作(带探索)
         probs = self.softmax(actions_scores)
         selected_action = random.choices(actions, weights=probs, k=1)[0]
         return selected_action
+    
+    def SelectAction(self, actions, game_state):
+        start_time = time.time()
+        MAX_DEPTH = 2
+        cumu_best_score = float('-inf')
+        best_action = None
+
+        timeout_action = self.SelectAction2(actions, game_state)
+        for action in actions:
+            if time.time() - start_time > THINKTIME:
+                print("In selectAction. Thinking too much time")
+                return timeout_action
+            # 模拟未来MAX_DEPTH步，并获取累计分数
+            score = self.simulate_future(action, game_state, depth=MAX_DEPTH)
+            if score > cumu_best_score:
+                cumu_best_score = score
+                best_action = action
+        return best_action
+    
+    def simulate_future(self, first_action, rootstate, depth):
+        # 执行第一步动作
+        simu_state = deepcopy(rootstate)
+        self.DoAction(simu_state, first_action)
+        total_score = self.my_heuristic(first_action, rootstate)
+
+        # 接下来向前模拟 depth 步
+        for _ in range(depth):
+            actions = self.GetActions(simu_state)
+            if not actions:
+                break
+            scores = [self.my_heuristic(a, simu_state) for a in actions]
+            probs = self.softmax(scores)
+            chosen_action = random.choices(actions, weights=probs, k=1)[0]
+
+            self.DoAction(simu_state, chosen_action)
+            total_score += self.my_heuristic(chosen_action, simu_state)
+
+        return total_score
     
     # 使用 softmax 概率分布
     def softmax(self, actions_scores):
@@ -134,6 +199,8 @@ class myAgent(Agent):
             # 最后，挑选draft中的不同的牌，得到不同的score
             score += self.switch_draft_score(action, game_state)
             return score
+        
+        # 还有除了place,remove,trade的动作??? 是不是deadcard不换，直接过?
         print("action type not in [place,remove,trade]. ?????")
         return 0
 

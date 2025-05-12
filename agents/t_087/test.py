@@ -135,6 +135,7 @@ class myAgent():
         if action['type']=='place':
             # 这里也给加了一句reward
             reward += self.card_positioning(state, agent_id, (r,c))
+            # 这里多了一个seq_found, 另外他也改了checkSeq()函数
             seq,seq_type,seq_found = self.checkSeq(state.board.chips, plr_state, (r,c))
             if seq:
                 #print("reward from sequence is ", 3 * seq_found['2'] + 10 * seq_found['3'] + 30 * seq_found['4'] + 50 * (seq_found['vr']+ seq_found['hz']+seq_found['d1']+seq_found['d2']+seq_found['hb']))
