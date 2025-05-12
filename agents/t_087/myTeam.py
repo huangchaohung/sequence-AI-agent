@@ -6,6 +6,7 @@ import math
 
 # 连着9个算2个sequences, 中心4个全占了也算2个sequence，有交叉的两个5也算???
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
+# 红心jh和黑桃js是单眼j,可以remove. 方块jd和梅花jc是双眼j,可以放在任一处.
 # python general_game_runner.py -g Sequence --half-scale -a agents.t_087.test,agents.t_087.myTeam -p
 # git push origin --delete tag 1525395
 # git push origin 1525395
@@ -133,7 +134,8 @@ class myAgent(Agent):
             # 最后，挑选draft中的不同的牌，得到不同的score
             score += self.switch_draft_score(action, game_state)
             return score
-        
+        print("action type not in [place,remove,trade]. ?????")
+        return 0
 
     # 选择一张draft区的牌. 每个action都要用到,所以单独抽象出来
     def switch_draft_score(self, action, game_state):
@@ -155,12 +157,22 @@ class myAgent(Agent):
                 if board[rr][cc] == EMPTY:
                     score += self.score_connected_chips(board, rr, cc, my_colour) // 2
         
-        # 第 9 条：弃牌区 draft_card 是对手连线中的关键牌
+        # 第 9 条：draft_card 是对手连线中的关键牌
         if action['draft_card'] and action['draft_card'][0] != 'j':
             for rr, cc in COORDS[action['draft_card']]:
                 if board[rr][cc] == EMPTY:
                     if self.score_connected_chips(board, rr, cc, opp_colour) >= 40:
                         score += 20  # draft_card 对手潜在威胁
+        
+        # 第10条: 如果draft是中心区的牌,且中心是空的or敌方快占据了中心
+        # 中心区对应的卡牌
+        center_cards = ['2h','3h','4h','5h']
+        center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
+        if action['draft_card'] in center_cards:
+            if all(board[y][x] == EMPTY for y, x in center_coords):
+                    score += 50  # 四中心全空，抢夺中心牌
+            elif sum(board[y][x] == opp_colour for y, x in center_coords) >= 2:
+                    score += 60  # 对面快控住中心了，抢夺中心牌
         
         return score
 

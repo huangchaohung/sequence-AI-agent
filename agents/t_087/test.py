@@ -40,7 +40,7 @@ class myAgent():
                         if all(0 <= x < 10 and 0 <= y < 10 and chips[x][y] == opp_colour for x, y in coords):
                             for a in remove_actions:
                                 if a['coords'] in coords:
-                                    print("Blocking opponent's 4-in-a-row:", coords)
+                                    # print("Blocking opponent's 4-in-a-row:", coords)
                                     return a
                             
         # 两步的dfs ?
@@ -91,8 +91,8 @@ class myAgent():
                 stack.append((next_state, new_path, plr_score, new_depth))
 
         if best_path:
-            print("Best reward:", max_reward)
-            print("action taken ", best_path[0])
+            # print("Best reward:", max_reward)
+            # print("action taken ", best_path[0])
             return best_path[0]
         return actions[0]
 
@@ -129,7 +129,8 @@ class myAgent():
             state.board.empty_coords.append(action['coords'])
             state.board.plr_coords[plr_state.opp_colour].remove(action['coords'])
         else:
-            print("Action unrecognised.")
+            # print("Action unrecognised.")
+            pass
             
         if action['type']=='place':
             # 这里也给加了一句reward
