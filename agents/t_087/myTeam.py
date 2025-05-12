@@ -2,6 +2,7 @@ from template import Agent
 import random, time
 from Sequence.sequence_utils import EMPTY
 from Sequence.sequence_model import COORDS
+import math
 
 # 连着9个算2个sequences, 中心4个全占了也算2个sequence，有交叉的两个5也算???
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
@@ -44,7 +45,35 @@ class myAgent(Agent):
                 best_action = action
 
         return best_action if best_action else random.choice(actions)
-
+    
+    def SelectAction2(self,actions,game_state):
+        start_time = time.time()
+        # 对每个动作打分
+        actions_scores = []
+        
+        for action in actions:
+            if time.time() - start_time > 0.80: 
+                print("In selectAction. Thinking too much time")
+                break
+            score = self.my_heuristic(game_state, action)  # 你自己的评分函数
+            actions_scores.append(score)
+        
+        # 按概率随机选择动作(带探索)
+        probs = self.softmax(actions_scores)
+        selected_action = random.choices(actions, weights=probs, k=1)[0]
+        return selected_action
+    
+    # 使用 softmax 概率分布
+    def softmax(self, actions_scores):
+        temperature = 0.1
+        # 所有score都减去max_score,防止数值溢出
+        max_score = max(actions_scores)
+        # 计算出的指数值放在exp_scores[]里面
+        exp_scores = [math.exp((s - max_score) / temperature) for s in actions_scores]
+        total = sum(exp_scores)
+        # 最终的每个action对应的softmax的概率分布
+        probs = [e / total for e in exp_scores]
+        return probs
 
     # 启发式打分函数
     def my_heuristic(self, action, game_state):
