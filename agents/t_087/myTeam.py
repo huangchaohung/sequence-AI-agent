@@ -7,7 +7,7 @@ import math
 # 连着9个算2个sequences, 中心4个全占了也算2个sequence，有交叉的两个5也算???
 # 只要草稿池 draft 为空，游戏就立刻结束，没有进行重新洗牌的操作。？？？
 # python general_game_runner.py -g Sequence --half-scale -a agents.t_087.test,agents.t_087.myTeam -p
-
+# git push origin --delete tag 1525395
 
 """
 action[]有四种: action['play_card'], action['draft_card'], action['type'], action['coords']
