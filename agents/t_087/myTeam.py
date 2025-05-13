@@ -1,7 +1,7 @@
 from template import Agent
 import random, time
 from Sequence.sequence_utils import EMPTY
-from Sequence.sequence_model import COORDS
+from agents.t_087.sequence_model import COORDS
 from agents.t_087.sequence_model import SequenceGameRule as GameRule
 from copy import deepcopy
 import numpy as np
