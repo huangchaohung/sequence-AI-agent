@@ -191,10 +191,16 @@ class myAgent(Agent):
     def softmax(self, actions_scores):
         temperature = 0.1
         
-        # 所有score都减去max_score,防止数值溢出
-        max_score = max(actions_scores)
-        # 计算出的指数值放在exp_scores[]里面
-        exp_scores = [math.exp( (s - max_score) / temperature) for s in actions_scores]
+        mean = np.mean(actions_scores)
+        std = np.std(actions_scores) + 1e-8  # 防止除以0
+        z_scores = [(s - mean) / std for s in actions_scores]
+        exp_scores = [math.exp(s) for s in z_scores]
+
+        # # 所有score都减去max_score,防止数值溢出
+        # max_score = max(actions_scores)
+        # # 计算出的指数值放在exp_scores[]里面
+        # exp_scores = [math.exp( (s - max_score) / temperature) for s in actions_scores]
+
         total = sum(exp_scores)
         # 最终的每个action对应的softmax的概率分布
         probs = [e / total for e in exp_scores]
@@ -226,9 +232,11 @@ class myAgent(Agent):
             if action['type'] == 'place' and (r, c) in center_coords:
                 chips = [board[y][x] for y, x in center_coords]
                 if all(board[y][x] == EMPTY for y, x in center_coords):
-                    score += 50  # 四中心全空，抢占
+                    score += 60  # 四中心全空，抢占
                 elif sum(board[y][x] == opp_colour for y, x in center_coords) >= 2:
-                    score += 60  # 对面快控住中心了，强烈抢占
+                    score += 80  # 对面快控住中心了，强烈抢占
+                else:
+                    score += 40
             
             # 第 3 条：对连着的sequence的加分
             score += self.score_connected_chips(board, r, c, my_colour)
@@ -245,15 +253,16 @@ class myAgent(Agent):
         elif action['type'] == 'remove':
             # 第 7 条：拆对方4连
             if self.detect_opponent_four_line(board, r, c, opp_colour):
-                score += 40  # remove掉对方快成功的sequence
+                score += 50  # remove掉对方快成功的sequence
             # 尽量remove掉对方在中心处的棋子
             center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
             if (r, c) in center_coords:
                 center_opps = [board[y][x] == opp_colour for y, x in center_coords].count(True)
                 center_mine = [board[y][x] == my_colour for y, x in center_coords].count(True)
                 if center_opps >= 2 and center_mine == 0:
-                    score += 45
-
+                    score += 70
+                else:
+                    score += 40
             # 最后，挑选draft中的不同的牌，得到不同的score
             score += self.switch_draft_score(action, game_state)
             return score
@@ -295,9 +304,11 @@ class myAgent(Agent):
         center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
         if action['draft_card'] in center_cards:
             if all(board[y][x] == EMPTY for y, x in center_coords):
-                    score += 50  # 四中心全空，抢夺中心牌
+                    score += 60  # 四中心全空，抢夺中心牌
             elif sum(board[y][x] == opp_colour for y, x in center_coords) >= 2:
-                    score += 60  # 对面快控住中心了，抢夺中心牌
+                    score += 70  # 对面快控住中心了，抢夺中心牌
+            else:
+                score += 40
         
         return score
 
