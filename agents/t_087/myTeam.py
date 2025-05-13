@@ -4,6 +4,7 @@ from Sequence.sequence_utils import EMPTY
 from Sequence.sequence_model import COORDS
 from agents.t_087.sequence_model import SequenceGameRule as GameRule
 from copy import deepcopy
+import numpy as np
 import math
 
 THINKTIME   = 0.8
@@ -106,7 +107,7 @@ class myAgent(Agent):
                 print("In selectAction. Thinking too much time")
                 return timeout_action
             # 模拟未来MAX_DEPTH步，并获取累计分数
-            score = self.simulate_future(action, game_state, depth=MAX_DEPTH)
+            score = self.simulate_future_dfs_sampled_k(action, game_state, max_depth=MAX_DEPTH, top_k=3)
             if score > cumu_best_score:
                 cumu_best_score = score
                 best_action = action
@@ -132,13 +133,68 @@ class myAgent(Agent):
 
         return total_score
     
+    def simulate_future_dfs_sampled_k(self, first_action, rootstate, max_depth, top_k):
+        """
+        用非递归 DFS 模拟 future 的行动路径。每一层按 softmax 概率采样 top_k 个动作扩展。
+        参数：
+            max_depth: 向前模拟的步数
+            top_k: 对每一层softmax采样的动作数量
+        返回：
+            总得分(初始得分 + 模拟路径中最高得分)
+        """
+        # 执行 first_action
+        simu_state = deepcopy(rootstate)
+        self.DoAction(simu_state, first_action)
+        init_score = self.my_heuristic(first_action, rootstate)
+
+        # 栈中元素: (当前state, 当前累计得分, 当前深度)
+        stack = [(simu_state, 0, 1)]  # depth=1 因为 first_action 已执行
+        max_total_score = float('-inf')
+
+        while stack:
+            state, cumulative_score, depth = stack.pop()
+
+            if depth > max_depth:
+                continue
+
+            actions = self.GetActions(state)
+            if not actions:
+                max_total_score = max(max_total_score, cumulative_score)
+                continue
+
+            scores = [self.my_heuristic(a, state) for a in actions]
+            probs = self.softmax(scores)
+
+            # softmax 概率下随机采样 top_k 个动作(不重复)
+            non_zero_count = np.count_nonzero(probs)
+            sample_size = min(top_k, len(actions), non_zero_count)
+            sampled_indices = np.random.choice(
+                len(actions),
+                size=sample_size,
+                replace=False,
+                p=probs
+            )
+
+            for i in sampled_indices:
+                action = actions[i]
+                next_state = deepcopy(state)
+                self.DoAction(next_state, action)
+                score = self.my_heuristic(action, next_state)
+                total = cumulative_score + score
+                stack.append((next_state, total, depth + 1))
+                max_total_score = max(max_total_score, total)
+
+        return init_score + max_total_score
+    
+    
     # 使用 softmax 概率分布
     def softmax(self, actions_scores):
         temperature = 0.1
+        
         # 所有score都减去max_score,防止数值溢出
         max_score = max(actions_scores)
         # 计算出的指数值放在exp_scores[]里面
-        exp_scores = [math.exp((s - max_score) / temperature) for s in actions_scores]
+        exp_scores = [math.exp( (s - max_score) / temperature) for s in actions_scores]
         total = sum(exp_scores)
         # 最终的每个action对应的softmax的概率分布
         probs = [e / total for e in exp_scores]

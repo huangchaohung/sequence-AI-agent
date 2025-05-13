@@ -174,7 +174,7 @@ class SequenceGameRule(GameRule):
 
     def generateSuccessor(self, state, action, agent_id):
         state.board.new_seq = False
-        print(f"agent id {agent_id}")
+        # print(f"agent id {agent_id}")
         plr_state = state.agents[agent_id]
         plr_state.last_action = action #Record last action such that other agents can make use of this information.
         reward = 0
@@ -208,7 +208,7 @@ class SequenceGameRule(GameRule):
             state.board.empty_coords.append(action['coords'])
             state.board.plr_coords[plr_state.opp_colour].remove(action['coords'])
         else:
-            print("Action unrecognised.")
+            print("In generateSuccessor(). Action unrecognised.")
         
         #Check if a sequence has just been completed. If so, upgrade chips to special sequence chips.
         if action['type']=='place':
