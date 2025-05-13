@@ -15,6 +15,7 @@ NUM_PLAYERS = 2
 # python general_game_runner.py -g Sequence --half-scale -a agents.t_087.test,agents.t_087.myTeam -p
 # git push origin --delete tag 1525395
 # git push origin 1525395
+# git ls-remote --tags origin
 
 """
 action[]有四种: action['play_card'], action['draft_card'], action['type'], action['coords']
