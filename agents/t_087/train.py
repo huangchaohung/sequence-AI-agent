@@ -106,6 +106,9 @@ class myAgent():
         # hard-coded fighting over the centre space
         center_positions = [(4, 4), (4, 5), (5, 4), (5, 5)]
         for act in actions:
+            if time.time() - start_time < THINKTIME:
+                return random.choice(actions)
+            
             if act['type'] == 'remove' and act['coords'] in center_positions:
                 return act
             elif act['draft_card'] in ['js', 'jh', 'jd', 'jc']:
