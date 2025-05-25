@@ -216,7 +216,7 @@ class myAgent():
         # Q-learning update
         target = reward + self.gamma * max_next_q
         td_error = target - current_q
-        td_error = max(min(td_error, 100), -100) # clipping the max update per iteration
+        td_error = max(min(td_error, 100), -100)
 
         for k in features:
             self.weights[k] += self.alpha * td_error * features[k]
