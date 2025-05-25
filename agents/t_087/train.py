@@ -9,7 +9,7 @@ import os
 import math
 
 
-THINKTIME   = 0.4
+THINKTIME   = 0.8
 NUM_PLAYERS = 2
 
 class myAgent():
@@ -117,6 +117,8 @@ class myAgent():
                 
         # else use q-function to find the best action
         for action in actions:
+            if time.time() - start_time < THINKTIME:
+                return random.choice(actions)
             _, features = self.reward_and_features(rootstate, action)
 
             q_value = self.compute_q_value(features)
