@@ -444,7 +444,7 @@ class myAgent():
             return ({'num_seq': num_seq, 'orientation': [k for k,v in seq_found.items() if v], 'coords': seq_coords}, seq_type, seq_found)
         else:
             return ({}, None, {})
- 
+
     def evaluate_draft_card_potential(self, state, player_id, draft_card):
         coords = COORDS.get(draft_card, [(0, 0), (0, 0)])
         chips = state.board.chips
