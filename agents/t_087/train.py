@@ -105,6 +105,12 @@ class myAgent():
 
         # hard-coded fighting over the centre space
         center_positions = [(4, 4), (4, 5), (5, 4), (5, 5)]
+        
+        for act in actions:
+            if act['type'] == 'remove' and act['coords'] in center_positions and (act['draft_card'] in ['js', 'jh', 'jd', 'jc'] or act['draft_card'] in ['2h', '3h', '4h', '5h']):
+                return act
+            elif act['type'] == 'place' and act['coords'] in center_positions and (act['draft_card'] in ['js', 'jh', 'jd', 'jc'] or act['draft_card'] in ['2h', '3h', '4h', '5h']):
+                return act
         for act in actions:
             if act['type'] == 'remove' and act['coords'] in center_positions:
                 return act
@@ -117,8 +123,12 @@ class myAgent():
                 
         # else use q-function to find the best action
         for action in actions:
-            if time.time() - start_time < THINKTIME:
-                return random.choice(actions)
+            if time.time() - start_time > THINKTIME:
+                if best_action is None:
+                    return random.choice(actions)
+                else:
+                    return best_action
+
             _, features = self.reward_and_features(rootstate, action)
 
             q_value = self.compute_q_value(features)
