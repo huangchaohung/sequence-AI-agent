@@ -170,7 +170,10 @@ class SequenceGameRule(GameRule):
         num_seq = sum(seq_found.values())
         if num_seq > 1 and seq_type != HOTBSEQ:
             seq_type = MULTSEQ
+        
         return ({'num_seq':num_seq, 'orientation':[k for k,v in seq_found.items() if v], 'coords':seq_coords}, seq_type) if num_seq else (None,None)
+        # 改为：返回已经成功组成的sequence的条数，最大为2即可
+        # return min(num_seq, 2)
 
     def generateSuccessor(self, state, action, agent_id):
         state.board.new_seq = False
@@ -270,7 +273,8 @@ class SequenceGameRule(GameRule):
                             actions.append({'play_card':card, 'draft_card':draft, 'type':'trade', 'coords':None})
                         
             if len(actions): #If trade actions available, return those, along with the option to forego the trade.
-                actions.append({'play_card':None, 'draft_card':None, 'type':'trade', 'coords':None})
+                # 死牌但是不换，对我的策略暂时没用，我先禁用了这个action。
+                # actions.append({'play_card':None, 'draft_card':None, 'type':'trade', 'coords':None})
                 return actions
                 
         #If trade is prohibited, or no trades available, add action/s for each card in player's hand.
