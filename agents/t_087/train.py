@@ -125,8 +125,10 @@ class myAgent():
         for action in actions:
             if time.time() - start_time > THINKTIME:
                 if best_action is None:
+                    print("triggered random")
                     return random.choice(actions)
                 else:
+                    print("triggered time out")
                     return best_action
 
             _, features = self.reward_and_features(rootstate, action)

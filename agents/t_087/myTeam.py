@@ -8,7 +8,7 @@ import json
 import os
 import math
 
-
+ 
 THINKTIME   = 0.8
 NUM_PLAYERS = 2
 
