@@ -124,12 +124,8 @@ class myAgent():
         # else use q-function to find the best action
         for action in actions:
             if time.time() - start_time > THINKTIME:
-                if best_action is None:
-                    print("triggered random")
-                    return random.choice(actions)
-                else:
-                    print("triggered time out")
-                    return best_action
+                return random.choice(actions)
+
 
             _, features = self.reward_and_features(rootstate, action)
 
