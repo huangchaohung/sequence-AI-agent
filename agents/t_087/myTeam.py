@@ -9,7 +9,7 @@ import os
 import math
 
  
-THINKTIME   = 0.3
+THINKTIME   = 0.1
 NUM_PLAYERS = 2
 
 class myAgent():
