@@ -9,7 +9,7 @@ import os
 import math
 
  
-THINKTIME   = 0.1
+THINKTIME   = 0.05
 NUM_PLAYERS = 2
 
 class myAgent():
@@ -107,11 +107,15 @@ class myAgent():
         center_positions = [(4, 4), (4, 5), (5, 4), (5, 5)]
         
         for act in actions:
+            if time.time() - start_time > THINKTIME:
+                return random.choice(actions)
             if act['type'] == 'remove' and act['coords'] in center_positions and (act['draft_card'] in ['js', 'jh', 'jd', 'jc'] or act['draft_card'] in ['2h', '3h', '4h', '5h']):
                 return act
             elif act['type'] == 'place' and act['coords'] in center_positions and (act['draft_card'] in ['js', 'jh', 'jd', 'jc'] or act['draft_card'] in ['2h', '3h', '4h', '5h']):
                 return act
         for act in actions:
+            if time.time() - start_time > THINKTIME:
+                return random.choice(actions)
             if act['type'] == 'remove' and act['coords'] in center_positions:
                 return act
             elif act['draft_card'] in ['js', 'jh', 'jd', 'jc']:
