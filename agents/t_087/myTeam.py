@@ -8,7 +8,7 @@ from copy import deepcopy
 import numpy as np
 import math
 
-THINKTIME = 0.9
+THINKTIME = 0.8
 NUM_PLAYERS = 2
 
 
