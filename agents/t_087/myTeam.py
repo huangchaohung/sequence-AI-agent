@@ -108,7 +108,7 @@ class myAgent(Agent):
             score += 50
 
         if seq_count == 1:
-            score += 100
+            score += 120
         elif max_line_length == 4:
             score += 50
         elif max_line_length == 3:
@@ -116,7 +116,7 @@ class myAgent(Agent):
         return score
 
     def SelectAction(self, actions, game_state):
-        self._chip_cache.clear()  # 清空旧缓存
+        # self._chip_cache.clear()  # 清空旧缓存
         root = MCTSNode(deepcopy(game_state))
         start_time = time.time()
         # cnn：debug用，不依赖时间
