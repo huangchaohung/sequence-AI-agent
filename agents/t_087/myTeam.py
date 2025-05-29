@@ -40,6 +40,99 @@ class myAgent(Agent):
 
         corner_positions = {(0, 0), (0, 9), (9, 0), (9, 9)}
         my_positions = set(plr_coords) | corner_positions
+        for r, c in my_positions:
+            for dr, dc in directions:
+                # 重写窗口遍历逻辑
+                for offset in range(-4, 1):  # 窗口大小为5
+                    window = []
+                    friendly = 0
+                    empty = 0
+                    opponent = 0
+                    for i in range(5):
+                        nr = r + (offset + i) * dr
+                        nc = c + (offset + i) * dc
+                        if 0 <= nr < 10 and 0 <= nc < 10:
+                            ch = chips[nr][nc]
+                            window.append((nr, nc))
+                            if ch in [colour, seq_colour]:
+                                friendly += 1
+                            elif ch == EMPTY:
+                                empty += 1
+                            else:
+                                opponent += 1
+                        else:
+                            break
+                    # window里不够5个, 就说明有越界的。
+                    if len(window) < 5:
+                        continue
+
+                    if friendly == 5:
+                        key = frozenset(window)
+                        if key not in visited:
+                            visited.add(key)
+                            seq_count += 1
+                            if seq_count == 2:
+                                return 500  # 提前返回最大分
+
+                    # 加入封死检查逻辑：只对不含敌方的窗口加分
+                    if opponent == 0:
+                        if friendly == 4 and empty == 1:
+                            max_line_length = max(max_line_length, 4)
+                        elif friendly == 3 and empty >= 1:
+                            max_line_length = max(max_line_length, 3)
+                    elif opponent == 1:
+                        if friendly == 4 and empty == 1:
+                            max_line_length = max(max_line_length, 4)
+                        elif friendly == 3 and empty >= 1:
+                            max_line_length = max(max_line_length, 3)
+
+                        # 只要窗口边上有敌方棋子，那就说明没完全被封
+                        edge_positions = [window[0], window[4]]
+                        edge_has_opponent = any(
+                            chips[r][c] not in {EMPTY, colour, seq_colour}
+                            for (r, c) in edge_positions
+                        )
+                        if edge_has_opponent:
+                            # 边上是敌人，中间没敌人。少给点分
+                            if friendly == 4 and empty == 0:
+                                max_line_length = max(max_line_length, 3)
+                            elif friendly == 3 and empty == 1:
+                                max_line_length = max(max_line_length, 2)
+                        
+                        
+
+        # 原中心格子得分逻辑（未修改）
+        score = 0
+        center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
+        center_count = sum(1 for r, c in center_coords if chips[r][c] in [colour, seq_colour])
+
+        if center_count == 4:
+            score += 500
+        elif center_count == 3:
+            score += 90
+        elif center_count == 2:
+            score += 50
+
+        if seq_count == 1:
+            score += 120
+        elif max_line_length == 4:
+            score += 80
+        elif max_line_length == 3:
+            score += 40
+        elif max_line_length == 2:
+            score += 10
+
+        return score
+
+    """
+    def evaluate_sequences(self, chips, plr_coords, colour, seq_colour):
+        directions = [(1, 0), (0, 1), (1, 1), (1, -1)]
+        visited = set()
+        seq_count = 0
+        max_line_length = 0
+
+        corner_positions = {(0, 0), (0, 9), (9, 0), (9, 9)}
+        my_positions = set(plr_coords) | corner_positions
 
         def is_blocked(nr, nc):
             return not (0 <= nr < 10 and 0 <= nc < 10 and chips[nr][nc] == EMPTY)
@@ -114,6 +207,7 @@ class myAgent(Agent):
         elif max_line_length == 3:
             score += 30
         return score
+    """
 
     def SelectAction(self, actions, game_state):
         # self._chip_cache.clear()  # 清空旧缓存
