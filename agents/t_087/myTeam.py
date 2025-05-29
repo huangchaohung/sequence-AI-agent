@@ -91,7 +91,7 @@ class myAgent():
 
             # Position-based features
             features['placed_in_corner'] = int((x, y) in corner_positions)
-
+ 
         # Compute reward
         reward = self.shaped_reward(features)
         #print(f"Reward: {reward}")
