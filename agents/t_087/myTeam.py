@@ -124,100 +124,12 @@ class myAgent(Agent):
 
         return score
 
-    """
-    def evaluate_sequences(self, chips, plr_coords, colour, seq_colour):
-        directions = [(1, 0), (0, 1), (1, 1), (1, -1)]
-        visited = set()
-        seq_count = 0
-        max_line_length = 0
-
-        corner_positions = {(0, 0), (0, 9), (9, 0), (9, 9)}
-        my_positions = set(plr_coords) | corner_positions
-
-        def is_blocked(nr, nc):
-            return not (0 <= nr < 10 and 0 <= nc < 10 and chips[nr][nc] == EMPTY)
-
-        for r, c in my_positions:
-            for dr, dc in directions:
-                sequence = []
-                # seq_seq用来记录这条 5 sequence里,有几个格子是已经属于另一个已完成的sequence的
-                seq_seq = 0
-                # 虽然只探索了一个方向,但是由于遍历了棋盘上所有自己的棋子，因此不会漏任何sequence
-                for i in range(5):
-                    nr = r + i * dr
-                    nc = c + i * dc
-                    if 0 <= nr < 10 and 0 <= nc < 10:
-                        ch = chips[nr][nc]
-                        if ch in [colour, seq_colour]:
-                            sequence.append((nr, nc))
-                            if ch == seq_colour:
-                                seq_seq += 1
-                        else:  # 中间有一个不是自己的，整条线断了，break
-                            break
-                    else:  # 越界了，退出循环
-                        break
-
-                if len(sequence) == 5 and seq_seq <= 1:
-                    # 不能直接往set里放list, 因为list是可变的(mutable)对象
-                    # 而set的元素必须是不可变且可哈希(hashable)的对象, 因此要先fronzenset()
-                    key = frozenset(sequence)
-                    if key not in visited:
-                        visited.add(key)
-                        seq_count += 1
-                        if seq_count == 2:
-                            return 500
-
-                # 记录最长连线 (不是 5个的sequence,例如连着的3个或者4个)
-                for length in [4, 3]:
-                    line = []
-                    for i in range(length):
-                        nr = r + i * dr
-                        nc = c + i * dc
-                        if 0 <= nr < 10 and 0 <= nc < 10:
-                            ch = chips[nr][nc]
-                            if ch in [colour, seq_colour]:
-                                line.append((nr, nc))
-                            else:
-                                break
-                        else:
-                            break
-                    if len(line) == length:
-                        # 检查两端是否被堵死
-                        # 注意这里length为3的时候逻辑有点问题，XMMMOX这种情况没算堵住。之后改一下。？？？
-                        pre_r, pre_c = r - dr, c - dc
-                        post_r, post_c = r + length * dr, c + length * dc
-                        if not (is_blocked(pre_r, pre_c) and is_blocked(post_r, post_c)):
-                            max_line_length = max(max_line_length, length)
-
-        score = 0
-        center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
-        center_count = sum(1 for r, c in center_coords if chips[r][c] in [colour, seq_colour])
-
-        if center_count == 4:
-            score += 500
-        elif center_count == 3:
-            score += 90
-        elif center_count == 2:
-            score += 50
-
-        if seq_count == 1:
-            score += 120
-        elif max_line_length == 4:
-            score += 50
-        elif max_line_length == 3:
-            score += 30
-        return score
-    """
 
     def SelectAction(self, actions, game_state):
         # self._chip_cache.clear()  # 清空旧缓存
         root = MCTSNode(deepcopy(game_state))
         start_time = time.time()
-        # cnn：debug用，不依赖时间
-        # cnn = 100
-        # while cnn:
         while time.time() - start_time < THINKTIME:
-            # cnn = cnn - 1
             # 如果轮次太少，那么从根节点开始的第一层也探索不完。怎么办？？？
             # 比如有一张双眼j，那么第一个action就有500多种。而0.8s内实验显示只能跑二三百轮。
             node = self.select_node(root)

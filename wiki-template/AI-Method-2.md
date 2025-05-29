@@ -9,13 +9,15 @@ If you use greed best first search, then, you can explain about what is the prob
 If you use MCTS, then, you can explain about what tree policy/simulation policy you used, how many iteration did you run, what is your reward function, the depth of each simulation etc.
 
 # Table of Contents
-  * [Motivation](#motivation)
-  * [Application](#application)
-  * [Solved challenges](#solved-challenges)
-  * [Trade-offs](#trade-offs)     
-     - [Advantages](#advantages)
-     - [Disadvantages](#disadvantages)
-  * [Future improvements](#future-improvements)
+- [AI Method 2 - Computational Approach](#ai-method-2---computational-approach)
+- [Table of Contents](#table-of-contents)
+    - [Motivation](#motivation)
+    - [Application](#application)
+    - [Solved Challenges](#solved-challenges)
+    - [Trade-offs](#trade-offs)
+      - [*Advantages*](#advantages)
+      - [*Disadvantages*](#disadvantages)
+    - [Future improvements](#future-improvements)
  
 ### Motivation  
 
