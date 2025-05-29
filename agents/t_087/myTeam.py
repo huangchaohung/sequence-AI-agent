@@ -8,7 +8,7 @@ from copy import deepcopy
 import numpy as np
 import math
 
-THINKTIME = 0.8
+THINKTIME = 0.9
 NUM_PLAYERS = 2
 
 
@@ -17,6 +17,8 @@ class myAgent(Agent):
     def __init__(self, _id):
         super().__init__(_id)
         self.game_rule = GameRule(NUM_PLAYERS)
+        # debug_count：debug用，统计跑了多少轮
+        self.debug_count = 0
 
     # Generates actions from this state.
     def GetActions(self, state):
@@ -115,9 +117,6 @@ class myAgent(Agent):
     def SelectAction(self, actions, game_state):
         root = MCTSNode(deepcopy(game_state))
         start_time = time.time()
-
-        # count：debug用，统计跑了多少轮
-        count = 0
         # cnn：debug用，不依赖时间
         # cnn = 100
         # while cnn:
@@ -125,16 +124,7 @@ class myAgent(Agent):
             # cnn = cnn - 1
             # 如果轮次太少，那么从根节点开始的第一层也探索不完。怎么办？？？
             # 比如有一张双眼j，那么第一个action就有500多种。而0.8s内实验显示只能跑二三百轮。
-            node = self.select_node(root,count)
-
-            # iter_node = node
-            # action_path = []
-            # action_path.append(iter_node.action)
-            # while iter_node.parent is not None and iter_node.parent.parent is not None:
-            #     iter_node = iter_node.parent
-            #     action_path.append(iter_node.action)
-            # print(action_path)
-
+            node = self.select_node(root)
             if self.is_terminal(node.state):
                 # 如果已经2个sequence了，直接返回这个路线上的第一个动作
                 while node.parent is not None and node.parent.parent is not None:
@@ -143,13 +133,17 @@ class myAgent(Agent):
             # 否则照常模拟
             pseudo_G = self.simulate(node.state)
             self.backpropagate(node, pseudo_G)
-            count += 1
-        print(f"simulate count: {count}")
-        # 选择访问次数最多的子节点
-        best = max(root.children, key=lambda c: c.visits) if root.children else random.choice(actions)
-        return best.action if root.children else random.choice(actions)
+            self.debug_count += 1
+        print(f"simulate debug_count: {self.debug_count}")
+        if root.children:
+            # 选择访问次数最多的子节点，应该改为访问最大的Q的action？？？，另外不要else random，这样不好。
+            best = max(root.children, key=lambda c: c.q_value)
+            return best.action
+        else:
+            print("In SelectAction(): timeout,  select a random action!")
+            return random.choice(actions)
 
-    def select_node(self, node,count):
+    def select_node(self, node):
         while not self.is_terminal(node.state):
             actions = self.GetActions(node.state)
             if not node.is_fully_expanded(actions):
@@ -157,14 +151,7 @@ class myAgent(Agent):
             else:
                 if not node.children:
                     # 在Monte Carlo tree search中，我没有补draft区的牌。所以可能会无action可用。？？？是否需要改getSuccessor()？？？
-                    print("In select_node(): Node is fully expanded but has no children. Skipping UCT. count=", count)
-                    # iter_node = node
-                    # action_path = []
-                    # action_path.append(iter_node.action)
-                    # while iter_node.parent is not None and iter_node.parent.parent is not None:
-                    #     iter_node = iter_node.parent
-                    #     action_path.append(iter_node.action)
-                    # print(action_path)
+                    print("In select_node(): Node is fully expanded but has no children. Skipping UCT.")
                     # 这里就直接返回node吗？？？不太好！！！
                     return node
                 else:
@@ -429,6 +416,10 @@ class MCTSNode:
     def is_fully_expanded(self, legal_actions):
         if not legal_actions:
             print("In is_fully_expanded(): there is no legal actions for this state")
+            return True
+        # 限制最多扩展 20 个action
+        if len(self.children) >= 10:
+            return True
         existing_actions = {child.action['play_card'] + str(child.action['coords']) for child in self.children}
         return all(a['play_card'] + str(a['coords']) in existing_actions for a in legal_actions)
 
