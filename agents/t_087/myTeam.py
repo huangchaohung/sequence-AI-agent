@@ -18,6 +18,8 @@ class myAgent(Agent):
         self.game_rule = GameRule(NUM_PLAYERS)
         # debug_count：debug用，统计跑了多少轮
         self.debug_count = 0
+        # 同样的状况下，就不必重复计算了。提高效率。
+        self._chip_cache = {}
 
     # Generates actions from this state.
     def GetActions(self, state):
@@ -114,6 +116,7 @@ class myAgent(Agent):
         return score
 
     def SelectAction(self, actions, game_state):
+        self._chip_cache.clear()  # 清空旧缓存
         root = MCTSNode(deepcopy(game_state))
         start_time = time.time()
         # cnn：debug用，不依赖时间
@@ -258,7 +261,6 @@ class myAgent(Agent):
             # 第 2 条：抢占中心处
             center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
             if action['type'] == 'place' and (r, c) in center_coords:
-                chips = [board[y][x] for y, x in center_coords]
                 if all(board[y][x] in [EMPTY, my_colour, my_seq_colour] for y, x in center_coords):
                     score += 70  # 四中心全空或为己方颜色，抢占
                 elif sum(board[y][x] in [opp_colour, opp_seq_colour] for y, x in center_coords) >= 2:
@@ -267,11 +269,11 @@ class myAgent(Agent):
                     score += 50
 
             # 第 3 条：对连着的sequence的加分
-            score += self.score_connected_chips(board, r, c, my_colour, my_seq_colour)
+            score += self.score_connected_chips_cached(board, r, c, my_colour, my_seq_colour)
 
             # 第 8 条：手中没有 remove 卡，对面快连5，就用 place 封堵
             # if not any(card in ['jh', 'js'] for card in agent_state.hand):
-            if self.score_connected_chips(board, r, c, opp_colour, opp_seq_colour) >= 70:
+            if self.score_connected_chips_cached(board, r, c, opp_colour, opp_seq_colour) >= 70:
                 score += 70  # 虽然不是 remove，但防堵可给较高分
 
             # 最后，挑选draft中的不同的牌，得到不同的score
@@ -281,10 +283,10 @@ class myAgent(Agent):
         # 如果手里有remove了，就5连的牌。那remove这里加分？？？（在switch_draft_score()里是不是也要加上这个？？？）
         elif action['type'] == 'remove':
             # 如果remove了这里，自己就5连的地方。那remove这里的action加分
-            if self.score_connected_chips(board, r, c, my_colour, my_seq_colour) >= 100:
+            if self.score_connected_chips_cached(board, r, c, my_colour, my_seq_colour) >= 100:
                 score += 90
             # 第 7 条：拆对方4连
-            if self.score_connected_chips(board, r, c, opp_colour, opp_seq_colour) >= 70:
+            if self.score_connected_chips_cached(board, r, c, opp_colour, opp_seq_colour) >= 70:
                 score += 80  # remove掉对方快成功的sequence
             # 尽量remove掉对方在中心处的棋子
             center_coords = [(4, 4), (4, 5), (5, 4), (5, 5)]
@@ -329,10 +331,10 @@ class myAgent(Agent):
             for rr, cc in COORDS[action['draft_card']]:
                 # 第 6 条：选 draft 卡能增加己方连线潜力
                 if board[rr][cc] == EMPTY:
-                    score += self.score_connected_chips(board, rr, cc, my_colour, my_seq_colour)
+                    score += self.score_connected_chips_cached(board, rr, cc, my_colour, my_seq_colour)
                 # 第 9 条：draft_card 是对手连线中的关键牌
                 if board[rr][cc] == EMPTY:
-                    if self.score_connected_chips(board, rr, cc, opp_colour, opp_seq_colour) >= 50:
+                    if self.score_connected_chips_cached(board, rr, cc, opp_colour, opp_seq_colour) >= 50:
                         score += 50  # draft_card 对手潜在威胁
 
         # 第10条: 如果draft是中心区的牌,且中心是空的or敌方快占据了中心
@@ -346,6 +348,20 @@ class myAgent(Agent):
                 score += 100  # 对面快控住中心了，抢夺中心牌
             else:
                 score += 70
+        return score
+
+    # 把二维棋盘转成 tuple of tuples，使其可哈希
+    def _board_to_hash(self, board):
+        return tuple(tuple(row) for row in board)
+
+    # 
+    def score_connected_chips_cached(self, board, r, c, colour, seq_colour):
+        board_key = self._board_to_hash(board)
+        key = (board_key, r, c, colour, seq_colour)
+        if key in self._chip_cache:
+            return self._chip_cache[key]
+        score = self.score_connected_chips(board, r, c, colour, seq_colour)
+        self._chip_cache[key] = score
         return score
 
     # 在某位置place棋子后可能形成的最大连线评分
